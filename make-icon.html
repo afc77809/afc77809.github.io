@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ทำไอคอนแอป Event TS</title>
+  <style>
+    body { font-family: sans-serif; background: #f3eef8; text-align: center; padding: 20px; }
+    .box { background: #fff; max-width: 460px; margin: auto; padding: 24px; border-radius: 16px; box-shadow: 0 2px 12px #0002; }
+    h2 { color: #4a1a6b; }
+    canvas { width: 220px; height: 220px; border-radius: 22%; box-shadow: 0 2px 10px #0004; margin: 15px 0; background: #ddd; }
+    button { background: #4a1a6b; color: #fff; border: 0; padding: 14px 22px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+    button:disabled { background: #aaa; }
+    input[type=range] { width: 100%; }
+    p { margin: 14px 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>ทำไอคอนแอป Event TS</h2>
+
+    <p><b>1.</b> เลือกรูปไอคอน</p>
+    <input type="file" id="file" accept="image/*">
+
+    <canvas id="preview" width="512" height="512"></canvas>
+
+    <p><b>2.</b> เลื่อนจนมุมทั้ง 4 ไม่มีสีขาว: <b id="val">8</b>%</p>
+    <input type="range" id="inset" min="0" max="20" value="8">
+
+    <p><b>3.</b> กดดาวน์โหลด</p>
+    <button id="dl" disabled>ดาวน์โหลดไอคอน 2 ขนาด</button>
+  </div>
+
+  <script>
+    let img = null;
+    const preview = document.getElementById('preview');
+    const inset = document.getElementById('inset');
+    const btn = document.getElementById('dl');
+
+    function draw(canvas, size) {
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const p = inset.value / 100;
+      const side = Math.min(img.width, img.height) * (1 - 2 * p);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      ctx.fillStyle = '#4a1a6b';
+      ctx.fillRect(0, 0, size, size);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    }
+
+    function save(size, name) {
+      return new Promise(resolve => {
+        const c = document.createElement('canvas');
+        draw(c, size);
+        c.toBlob(blob => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          a.click();
+          setTimeout(resolve, 800);
+        }, 'image/png');
+      });
+    }
+
+    document.getElementById('file').onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      img = new Image();
+      img.onload = () => { draw(preview, 512); btn.disabled = false; };
+      img.src = URL.createObjectURL(f);
+    };
+
+    inset.oninput = () => {
+      document.getElementById('val').textContent = inset.value;
+      if (img) draw(preview, 512);
+    };
+
+    btn.onclick = async () => {
+      await save(512, 'icon-512.png');
+      await save(192, 'icon-192.png');
+      alert('ดาวน์โหลดครบ 2 ไฟล์แล้ว นำไปอัปโหลดขึ้น GitHub ได้เลย');
+    };
+  </script>
+</body>
+</html>
